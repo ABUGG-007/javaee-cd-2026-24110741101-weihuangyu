@@ -192,25 +192,26 @@ import {
   ArrowDown,
   Avatar,
   Bell,
+  ChatDotRound,
   ChatLineRound,
   ChatLineSquare,
   Close,
   Collection,
   Connection,
+  Coordinate,
   Cpu,
   DataAnalysis,
   DataLine,
   Document,
+  DocumentCopy,
   Expand,
   Fold,
-  Grid,
   Headset,
   Key,
   Memo,
   Menu,
   Monitor,
   OfficeBuilding,
-  Opportunity,
   Position,
   Setting,
   SetUp,
@@ -219,7 +220,6 @@ import {
   Timer,
   TrendCharts,
   User,
-  UserFilled,
   Wallet
 } from '@element-plus/icons-vue'
 import { clearAuth, getUser } from '@/api/http'
@@ -340,13 +340,14 @@ const iconMap = {
   Collection,
   Connection,
   User,
-  UserFilled,
   Avatar,
   ChatLineRound,
   Key,
   Document,
+  ChatDotRound,
+  Coordinate,
   Cpu,
-  Grid,
+  DocumentCopy,
   Timer,
   Memo,
   Monitor,
@@ -355,7 +356,6 @@ const iconMap = {
   OfficeBuilding,
   Bell,
   AlarmClock,
-  Opportunity,
   Position
 }
 const iconOf = (name) => iconMap[name] || DataAnalysis
@@ -624,7 +624,7 @@ onBeforeUnmount(() => {
   padding: 0 10px;
   border-radius: var(--zk-radius-sm);
   color: var(--zk-text-2);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1;
   transition: background-color var(--zk-dur-fast) var(--zk-ease-out),

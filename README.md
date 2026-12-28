@@ -4,7 +4,7 @@
 
 后端 Spring Boot 2.7 + MyBatis-Plus + MySQL 8 + Redis 6 + WebSocket + JWT，前端 Vue3 + Element Plus，访客端为可嵌入的原生 H5。
 
-![登录页](https://gcore.jsdelivr.net/gh/ABUGG-007/zhiketong@main/docs/screenshots/readme/01-login.png)
+![登录页](docs/screenshots/readme/01-login.png)
 
 ## 能力概览
 
@@ -20,55 +20,55 @@
 
 ## 界面一览
 
-> 截图由 `scripts/capture-screenshots.mjs` 自动采集，与当前代码一致；图片托管在 jsDelivr，若加载失败可直接打开 [docs/screenshots/readme](docs/screenshots/readme)。
+> 截图由 `scripts/capture-screenshots.mjs` 按当前代码自动采集，文件位于 [docs/screenshots/readme](docs/screenshots/readme)，由 GitHub 直接渲染。
 
 ### 数据看板
 
-![数据看板](https://gcore.jsdelivr.net/gh/ABUGG-007/zhiketong@main/docs/screenshots/readme/02-admin-dashboard.png)
+![数据看板](docs/screenshots/readme/02-admin-dashboard.png)
 
 ### 实时大屏
 
-![实时大屏](https://gcore.jsdelivr.net/gh/ABUGG-007/zhiketong@main/docs/screenshots/readme/07-admin-screen.png)
+![实时大屏](docs/screenshots/readme/07-admin-screen.png)
 
 ### 在线客服与坐席工作台
 
 | 会话管理 | 坐席工作台 |
 |---|---|
-| ![会话管理](https://gcore.jsdelivr.net/gh/ABUGG-007/zhiketong@main/docs/screenshots/readme/03-admin-sessions.png) | ![坐席工作台](https://gcore.jsdelivr.net/gh/ABUGG-007/zhiketong@main/docs/screenshots/readme/11-agent-workbench.png) |
+| ![会话管理](docs/screenshots/readme/03-admin-sessions.png) | ![坐席工作台](docs/screenshots/readme/11-agent-workbench.png) |
 
 ### 知识库与工单
 
 | 知识库 | 知识运营 |
 |---|---|
-| ![知识库](https://gcore.jsdelivr.net/gh/ABUGG-007/zhiketong@main/docs/screenshots/readme/04-admin-knowledge.png) | ![知识运营](https://gcore.jsdelivr.net/gh/ABUGG-007/zhiketong@main/docs/screenshots/readme/17-admin-kb-ops.png) |
+| ![知识库](docs/screenshots/readme/04-admin-knowledge.png) | ![知识运营](docs/screenshots/readme/17-admin-kb-ops.png) |
 
-![工单中心](https://gcore.jsdelivr.net/gh/ABUGG-007/zhiketong@main/docs/screenshots/readme/05-admin-orders.png)
+![工单中心](docs/screenshots/readme/05-admin-orders.png)
 
 ### 智能质检与客户之声
 
 | 智能质检 | 客户之声 |
 |---|---|
-| ![智能质检](https://gcore.jsdelivr.net/gh/ABUGG-007/zhiketong@main/docs/screenshots/readme/06-admin-quality.png) | ![客户之声](https://gcore.jsdelivr.net/gh/ABUGG-007/zhiketong@main/docs/screenshots/readme/08-admin-voc.png) |
+| ![智能质检](docs/screenshots/readme/06-admin-quality.png) | ![客户之声](docs/screenshots/readme/08-admin-voc.png) |
 
 ### 数据统计与告警
 
 | 数据统计 | 告警中心 |
 |---|---|
-| ![数据统计](https://gcore.jsdelivr.net/gh/ABUGG-007/zhiketong@main/docs/screenshots/readme/15-admin-statistics.png) | ![告警中心](https://gcore.jsdelivr.net/gh/ABUGG-007/zhiketong@main/docs/screenshots/readme/16-admin-alerts.png) |
+| ![数据统计](docs/screenshots/readme/15-admin-statistics.png) | ![告警中心](docs/screenshots/readme/16-admin-alerts.png) |
 
 ### 平台运营、接入与访客端
 
 | 租户与套餐 | 接入方式 |
 |---|---|
-| ![租户与套餐](https://gcore.jsdelivr.net/gh/ABUGG-007/zhiketong@main/docs/screenshots/readme/10-platform-tenants.png) | ![接入方式](https://gcore.jsdelivr.net/gh/ABUGG-007/zhiketong@main/docs/screenshots/readme/09-admin-embed.png) |
+| ![租户与套餐](docs/screenshots/readme/10-platform-tenants.png) | ![接入方式](docs/screenshots/readme/09-admin-embed.png) |
 
 | 用户端 | 访客端悬浮球 |
 |---|---|
-| ![用户端](https://gcore.jsdelivr.net/gh/ABUGG-007/zhiketong@main/docs/screenshots/readme/12-user-home.png) | ![访客端悬浮球](https://gcore.jsdelivr.net/gh/ABUGG-007/zhiketong@main/docs/screenshots/readme/13-embed-widget.png) |
+| ![用户端](docs/screenshots/readme/12-user-home.png) | ![访客端悬浮球](docs/screenshots/readme/13-embed-widget.png) |
 
 ### 移动端
 
-![移动端](https://gcore.jsdelivr.net/gh/ABUGG-007/zhiketong@main/docs/screenshots/readme/14-mobile-dashboard.png)
+![移动端](docs/screenshots/readme/14-mobile-dashboard.png)
 
 ## 技术栈
 

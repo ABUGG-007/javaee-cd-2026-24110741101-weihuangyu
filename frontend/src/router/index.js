@@ -172,7 +172,7 @@ const adminRoutes = [
       title: '技能组',
       short: '技能组',
       subtitle: '按业务技能划分坐席 · 转人工咨询类型与分配',
-      icon: 'UserFilled',
+      icon: 'Coordinate',
       group: '服务',
       order: 4.6,
       roles: ['ADMIN']
@@ -200,7 +200,7 @@ const adminRoutes = [
       title: '工单表单',
       short: '表单',
       subtitle: '自定义字段与工单模板 · 结构化建单',
-      icon: 'Grid',
+      icon: 'DocumentCopy',
       group: '服务',
       order: 4.8,
       roles: ['ADMIN']
@@ -270,7 +270,7 @@ const adminRoutes = [
       title: '客户之声',
       short: '客户之声',
       subtitle: '未命中问法聚类 · 热点话题 · 访客词云',
-      icon: 'Opportunity',
+      icon: 'ChatDotRound',
       group: '知识',
       order: 5.55,
       roles: ['ADMIN']
