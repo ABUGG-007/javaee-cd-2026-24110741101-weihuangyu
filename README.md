@@ -185,6 +185,8 @@ node serve-frontend.mjs
 - [docs/接口与WebSocket协议.md](docs/接口与WebSocket协议.md) —— REST 与实时协议
 - [docs/UI优化说明.md](docs/UI优化说明.md) —— 设计令牌与响应式规则
 - [项目开发文档.md](项目开发文档.md) —— 架构、规范与验收说明
+- [需求文档.md](需求文档.md) —— 角色权限、业务流程、功能与非功能需求、验收标准
+- [AI_LOG.md](AI_LOG.md) —— AI 辅助开发记录、建议冲突处置与复盘
 
 ## 工程说明
 
