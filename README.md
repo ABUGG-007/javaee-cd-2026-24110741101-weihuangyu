@@ -20,43 +20,18 @@
 
 ## 核心业务流程
 
-![核心业务流程](docs/screenshots/core-flow.png)
-
-<details>
-<summary>Mermaid 源码</summary>
-
-```text
+```mermaid
 flowchart LR
-    subgraph S1["① 接入与智能应答"]
-        A["访客接入<br/>H5 · 悬浮球<br/>开放 API<br/>机器人应答<br/>直答 / AI 生成<br/>兜底提示转人工"]:::entry
-    end
-    subgraph S2["② 人工服务"]
-        B["用户申请转人工<br/>排队分配<br/>坐席接待<br/>实时会话 / 辅助<br/>转接 · 服务小结<br/>满意度评价"]:::agent
-    end
-    subgraph S3["③ 工单闭环"]
-        C["创建工单<br/>分配受理<br/>处理解决<br/>SLA 计时 · 停表<br/>规则自动化<br/>关闭 / 重开"]:::ticket
-    end
-    subgraph S4["④ 质检运营"]
-        D["机器质检<br/>人工复核<br/>告警规则<br/>VOC 聚类 · 词云<br/>运营指标<br/>实时大屏"]:::ops
-    end
-
-    A --> B
-    B -->|需持续跟进| C
-    C -->|数据沉淀| D
-
-    style S1 fill:#eff6ff,stroke:#bfdbfe,stroke-width:1.5px,color:#1d4ed8,rx:16,ry:16
-    style S2 fill:#f0fdfa,stroke:#99f6e4,stroke-width:1.5px,color:#0f766e,rx:16,ry:16
-    style S3 fill:#fff7ed,stroke:#fed7aa,stroke-width:1.5px,color:#c2410c,rx:16,ry:16
-    style S4 fill:#f8fafc,stroke:#cbd5e1,stroke-width:1.5px,color:#0f172a,rx:16,ry:16
-    linkStyle default stroke:#94a3b8,stroke-width:2px;
-
-    classDef entry fill:#1d4ed8,stroke:#1e3a8a,stroke-width:1.6px,color:#ffffff,font-weight:700;
-    classDef agent fill:#ccfbf1,stroke:#0d9488,stroke-width:1.6px,color:#115e59;
-    classDef ticket fill:#ffedd5,stroke:#ea580c,stroke-width:1.6px,color:#9a3412;
-    classDef ops fill:#0f172a,stroke:#0f172a,stroke-width:1.6px,color:#f8fafc,font-weight:700;
+    A[访客接入<br/>H5 / 悬浮球 / 开放 API] --> B[机器人应答]
+    B -->|知识库直答 / AI 生成| C[直接回复]
+    B -->|未命中 / AI 降级| D[兜底引导<br/>达到阈值提示转人工]
+    D -->|用户申请转人工| E[排队等待<br/>策略分配坐席]
+    E --> F[坐席接待<br/>实时会话 / 智能辅助]
+    F -->|问题解决| G[满意度评价]
+    F -->|需持续跟进| H[创建工单<br/>SLA 计时 / 规则自动化]
+    H --> G
+    G --> I[质检复盘 / 告警 / VOC / 数据看板]
 ```
-
-</details>
 
 ## 界面一览
 
