@@ -8,8 +8,8 @@
 | 适用工程 | `zhiketong-server` 1.0.0（Spring Boot 2.7.18 / Java 8） |
 | 接口前缀 | `/api` |
 | 编写目的 | 明确 REST 与 WebSocket 的路径、字段、权限、错误码与状态流转，前后端可据此独立开发、可直接联调 |
-| 配套文档 | [项目开发文档.md](../项目开发文档.md)、`sql/schema.sql`、`sql/data.sql` |
-| 字段权威性 | 所有字段名以本文「数据表字段」与 `sql/schema.sql` 为准，禁止前端/后端自行改名、造表 |
+| 配套文档 | [项目开发文档.md](../项目开发文档.md)、`sql/01_schema.sql`、`sql/02_data.sql` |
+| 字段权威性 | 所有字段名以本文「数据表字段」与 `sql/01_schema.sql` 为准，禁止前端/后端自行改名、造表 |
 | 变更规则 | 任何路径、字段、权限、错误码变更必须先改本文档，再改代码，并在文末「待确认问题」留痕 |
 
 ---
@@ -8720,11 +8720,11 @@ Select-String -Path $doc -Pattern 'CHUNK-APPEND|TODO|待补充|XXX'
 
 ## 八、待确认问题
 
-> 以下问题均为**设计层面**的疑问或缺口。本文档已给出「当前默认处理」，开发按默认执行；如评审结论不同，先更新本文档与 `sql/schema.sql`，再改代码。**未擅自修改任何数据表结构或字段名。**
+> 以下问题均为**设计层面**的疑问或缺口。本文档已给出「当前默认处理」，开发按默认执行；如评审结论不同，先更新本文档与 `sql/01_schema.sql`，再改代码。**未擅自修改任何数据表结构或字段名。**
 
 | # | 问题 | 冲突/缺口说明 | 当前默认处理 | 建议方案 | 责任方 |
 |---|------|----------------|--------------|----------|--------|
-| 8.1 | 多张表缺少 `create_time/update_time` | 任务描述字段清单中，`chat_session`、`chat_message`、`work_order`、`work_order_log`、`sys_login_log` 未列出时间列；但会话列表排序、消息时间戳、工单 SLA、日志时序、登录日志检索都必须依赖时间列 | 文档按 `create_time`（工单另含 `update_time`）使用，见 2.4、2.6、2.8 的「字段对齐说明」 | 建库脚本统一补充：`chat_session.create_time`、`chat_message.create_time`、`work_order.create_time/update_time`、`work_order_log.create_time`、`sys_login_log.create_time`，均 `datetime NOT NULL DEFAULT CURRENT_TIMESTAMP`，并同步写入 `sql/schema.sql` 与 `项目开发文档.md` | 数据库负责人 + Lead |
+| 8.1 | 多张表缺少 `create_time/update_time` | 任务描述字段清单中，`chat_session`、`chat_message`、`work_order`、`work_order_log`、`sys_login_log` 未列出时间列；但会话列表排序、消息时间戳、工单 SLA、日志时序、登录日志检索都必须依赖时间列 | 文档按 `create_time`（工单另含 `update_time`）使用，见 2.4、2.6、2.8 的「字段对齐说明」 | 建库脚本统一补充：`chat_session.create_time`、`chat_message.create_time`、`work_order.create_time/update_time`、`work_order_log.create_time`、`sys_login_log.create_time`，均 `datetime NOT NULL DEFAULT CURRENT_TIMESTAMP`，并同步写入 `sql/01_schema.sql` 与 `项目开发文档.md` | 数据库负责人 + Lead |
 | 8.2 | 工单缺 `first_response_deadline` | `work_order` 只有 `sla_deadline` 一个时限字段；P0~P3 的首响时限（30/120/480/1440 分钟）无处落库 | 首响截止时间由 `create_time + 首响时限` 在代码中实时计算；`sla_deadline` 仅表示解决截止时间；4.5 扫描 SQL 按此实现。**✅ 已由 S3-B 落地（方案 A）**：新增 `order_sla_record` 表落库 `first_response_deadline`/`reply_due_time`/`resolve_deadline` 三级截止时间，工单创建时按优先级快照绑定策略；旧工单（`sla_id IS NULL`）仍走应用层兜底（见 4.5） | 方案 A（推荐）：新增 `first_response_deadline datetime`，创建工单时一并写入，扫描更简单、可索引；方案 B：保持应用层计算，接受无法直接按列索引 | 数据库负责人 + 后端 |
 | 8.3 | AGENT 能否关闭/重开工单 | 1.8 与 R-59/R-60 规定关闭/重开仅「创建人 + ADMIN」，AGENT 只有受理/处理/解决权限；但实际业务中用户可能长期不确认，坐席需要推动关闭 | 维持现状：AGENT 不能关闭/重开，只能 `RESOLVE` 后等待创建人确认；超时由管理员强制关闭（T-14） | 方案 A（推荐）：保持现状，ADMIN 兜底；方案 B：允许「受理坐席在 RESOLVED 超过 72 小时后可关闭」，需在 1.8、R-59、4.2 同步增加规则；方案 C：新增 `AUTO_CLOSE` 系统动作（需新增 action 枚举值） | 产品/Lead |
 | 8.4 | 重开后 SLA 与 `overdue_flag` 是否重置 | `work_order.overdue_flag` 首次超时置 1 后不自动复位；重开（T-10/T-11）后旧 SLA 已过期，继续监控会产生「永远超时」的数据 | `sla_deadline` 与 `overdue_flag` 保持原值，不自动延长；需要延期时由 ADMIN 用 R-61 调整优先级重算。**✅ 已由 S3-B 落地（方案 B 增强）**：重开（REOPEN）时对 `order_sla_record` 重建计时起点并重算三级截止，工单 `overdue_flag` 复位为 0，旧记录归档，扫描引擎不会「永远超时」（见 4.5） | 方案 A（推荐）：重开时记录 `REOPEN` 日志并保留原 SLA，管理端对重开工单单独筛选；方案 B：重开时 `sla_deadline = now + 解决时限`、`overdue_flag = 0`，并在日志备注「SLA 已重置」；方案 C：新增 `reopen_count` 与独立重开 SLA 字段（改动较大） | 产品/Lead |

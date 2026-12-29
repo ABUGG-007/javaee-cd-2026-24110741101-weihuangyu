@@ -146,7 +146,7 @@
 - **Prompt 摘要**："整理部署步骤、排查局域网访问不通、校对实验报告和 AI 日志，并确保文档与代码一致。"
 - **AI 输出**：给出部署步骤草稿与排查建议：先确认 Redis/MySQL 实例与端口，前端 preview 绑定 `0.0.0.0` 以允许局域网访问；另建议用 Docker Compose 编排依赖、升级 Spring Boot 3.2 使用虚拟线程。
 - **人工判断与处置**：部署建议部分采纳、两项拒绝：Docker Desktop 在当前环境受限且隐藏真实依赖问题，拒绝，改为本机服务直连并写入 `DEPLOY.md`；Spring Boot 3.2 需 JDK 17 且破坏 `javax`/Tomcat 9 基线，拒绝。预览服务改为 `host: 0.0.0.0`；部署文档明确 `02_data.sql` 初始化顺序、Windows PowerShell 执行方式与环境变量覆盖；搭档陈琛（24110741091）于 2026-11-28 独立部署并完成登录、看板、工单操作，回执截图由本人补入报告；8 份报告由 Word 替换为 PDF，截图与部署结论逐项对照实际运行校正。
-- **验证结果**：`netstat` 显示 `0.0.0.0:4173 LISTENING`，局域网可访问；`/api/health` 返回 UP；`git log` 与报告记录一致；最终仓库根目录包含 `AI_LOG.md`、`需求文档.md`、`DEPLOY.md` 与报告 PDF。
+- **验证结果**：`netstat` 显示 `0.0.0.0:4173 LISTENING`，局域网可访问；`/api/health` 返回 UP；`git log` 与报告记录一致；最终仓库包含 `docs/AI_LOG.md`、`docs/需求规格说明书.md`、`DEPLOY.md` 与报告 PDF。
 
 ## 四、AI 建议与项目基线冲突处置汇总
 
