@@ -12,11 +12,26 @@
 - **知识库运营**：多级分类、相似问法独立管理、版本记录与回滚、AI 扩写相似问法、查重与冲突检测、命中/零命中健康度看板。
 - **在线客服**：WebSocket 长连接、排队转人工、多策略会话分配（轮询 / 最小负载 / 技能组 / 熟客 / VIP）、一键转接、满意度评价。
 - **坐席辅助**：访客与坐席双端输入联想、按诉求实时推荐答案（附引用与可信度，坐席确认后才对客）、进线摘要、服务小结、客户信息卡、快捷回复。
-- **工单系统**：六状态状态机、表单与模板引擎、多级 SLA（首响 / 回复间隔 / 解决，支持停表与超时升级）、规则与自动化（自动分配 / 事件触发器 / 时间任务）。
+- **工单系统**：七状态状态机、表单与模板引擎、多级 SLA（首响 / 回复间隔 / 解决，支持停表与超时升级）、规则与自动化（自动分配 / 事件触发器 / 时间任务）。
 - **智能质检**：语义、情感、服务规范、敏感词四类规则混合评分，定时全量扫描，人工复核与人机对比报表。
 - **数据运营**：实时大屏（WebSocket 推送）、运营指标口径、告警规则与组长监听、客户之声 VOC 聚类与词云。
 - **SaaS 能力**：`tenant_id` 多租户隔离（拦截器自动注入）、套餐额度与用量、平台租户运营端、操作审计。
 - **商家接入**：JS 悬浮球 SDK、独立链接、开放 API（HMAC 签名 + 来源白名单 + 限流）三种形态。
+
+## 核心业务流程
+
+```mermaid
+flowchart LR
+    A[访客接入<br/>H5 / 悬浮球 / 开放 API] --> B[机器人应答]
+    B -->|知识库直答 / AI 生成| C[直接回复]
+    B -->|未命中 / AI 降级| D[兜底引导<br/>达到阈值提示转人工]
+    D -->|用户申请转人工| E[排队等待<br/>策略分配坐席]
+    E --> F[坐席接待<br/>实时会话 / 智能辅助]
+    F -->|问题解决| G[满意度评价]
+    F -->|需持续跟进| H[创建工单<br/>SLA 计时 / 规则自动化]
+    H --> G
+    G --> I[质检复盘 / 告警 / VOC / 数据看板]
+```
 
 ## 界面一览
 
@@ -74,11 +89,11 @@
 
 | 层级 | 技术 |
 |------|------|
-| 后端 | Spring Boot 2.7、Spring Security + JWT、Spring WebSocket、Spring Scheduler |
-| 持久层 | MyBatis-Plus 3.5、MySQL 8.0 |
+| 后端 | Spring Boot 2.7.18、Spring Security + JWT、Spring WebSocket、Spring Scheduler |
+| 持久层 | MyBatis-Plus 3.5.3.2、MySQL 8.0 |
 | 缓存 | Redis 6（坐席状态、排队、会话上下文、限流、分布式锁） |
 | AI | OpenAI 兼容协议 HTTP 调用（DeepSeek 等），管理端可配置，失败自动降级 |
-| 前端 | Vue3 + Element Plus + Vite |
+| 前端 | Vue 3.5.13 + Element Plus 2.9.1 + Vite 5.4.11 |
 | 访客端 | 原生 H5 + WebSocket 悬浮球 SDK |
 
 ## 目录结构
@@ -96,7 +111,7 @@ zhiketong/
 ├── frontend/                # Vue3 + Element Plus（admin / agent / user / platform 四套入口）
 │   └── scripts/build.mjs    # 构建脚本（纯 JS，无需 esbuild 子进程）
 ├── sql/                     # 建表与增量脚本 01→20
-├── docs/                    # 产品路线图、数据库设计、接口与 WS 协议、界面截图
+├── docs/                    # 需求规格说明书、AI_LOG、产品路线图、数据库设计、接口与 WS 协议、界面截图
 ├── scripts/                 # 冒烟测试与界面截图采集
 ├── serve-frontend.mjs       # 前端静态服务（brotli/gzip 预压缩 + /api、/ws 代理）
 └── pom.xml
@@ -185,8 +200,8 @@ node serve-frontend.mjs
 - [docs/接口与WebSocket协议.md](docs/接口与WebSocket协议.md) —— REST 与实时协议
 - [docs/UI优化说明.md](docs/UI优化说明.md) —— 设计令牌与响应式规则
 - [项目开发文档.md](项目开发文档.md) —— 架构、规范与验收说明
-- [需求文档.md](需求文档.md) —— 角色权限、业务流程、功能与非功能需求、验收标准
-- [AI_LOG.md](AI_LOG.md) —— AI 辅助开发记录、建议冲突处置与复盘
+- [docs/需求规格说明书.md](docs/需求规格说明书.md) —— 角色权限、业务流程、功能与非功能需求、验收标准
+- [docs/AI_LOG.md](docs/AI_LOG.md) —— AI 辅助开发记录、建议冲突处置与复盘
 
 ## 工程说明
 
