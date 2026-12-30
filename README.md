@@ -101,7 +101,8 @@ flowchart LR
 ```
 zhiketong/
 ├── src/main/java/com/zhiketong/
-│   ├── controller/ service/ mapper/ entity/ dto/ enums/
+│   ├── controller/          # 按业务域分子包：auth / chat / knowledge / ticket / quality / operations / saas / portal
+│   ├── service/ mapper/ entity/ dto/ enums/
 │   ├── ai/                  # 大模型接入与提示词
 │   ├── websocket/           # WS 处理器与会话注册中心
 │   ├── security/            # JWT、权限、租户上下文

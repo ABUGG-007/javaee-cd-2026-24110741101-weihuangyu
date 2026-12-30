@@ -79,24 +79,24 @@
         <span class="toolbar-meta" aria-live="polite">共 <b class="zk-num">{{ total }}</b> 条工单</span>
       </div>
 
-      <div
-        class="table-scroll"
-        :class="{ 'table-result-fade': resultFade }"
-        role="region"
+      <TableWrapper
+        :data="rows"
+        :loading="loading"
+        :loaded="loaded"
+        :total="total"
+        :page-num="pageNum"
+        :page-size="pageSize"
+        row-key="id"
         aria-label="工单列表"
-        tabindex="0"
-        :aria-busy="loading ? 'true' : 'false'"
+        :min-width="1000"
+        :skeleton-cols="9"
+        :skeleton-rows="10"
+        :row-class-name="rowClassName"
+        :scroll-class="{ 'table-result-fade': resultFade }"
+        class="zk-table-fade-in"
+        @page-change="changePage"
+        @size-change="changeSize"
       >
-        <ZkSkeleton v-if="!loaded" variant="table" :rows="10" :cols="9" class="table-skeleton" />
-        <el-table
-          v-else
-          v-loading="loading"
-          class="zk-table-fade-in"
-          :data="rows"
-          row-key="id"
-          aria-label="工单列表"
-          :row-class-name="rowClassName"
-        >
           <el-table-column label="工单号" width="172">
             <template #default="{ row }">
               <span class="order-no">{{ row.orderNo }}</span>
@@ -172,27 +172,12 @@
               <el-button v-else type="primary" @click="createVisible = true">新建工单</el-button>
             </ZkEmpty>
           </template>
-        </el-table>
-      </div>
-
-      <div class="zk-pager">
-        <el-pagination
-          background
-          layout="total, sizes, prev, pager, next, jumper"
-          :total="total"
-          :current-page="pageNum"
-          :page-size="pageSize"
-          :page-sizes="[10, 20, 50]"
-          aria-label="工单分页"
-          @current-change="changePage"
-          @size-change="changeSize"
-        />
-      </div>
+      </TableWrapper>
     </div>
 
     <div class="page-tip">
       <i aria-hidden="true" />
-      工单流转遵循固定状态机：待分配 → 已分配 → 处理中 → 已解决 → 已关闭；已解决/已关闭可重开，每次变更均记录流转日志
+      工单流转遵循固定状态机：待分配 → 已分配 → 处理中 → 等待客户 → 已解决 → 已关闭 / 重开，每次变更均记录流转日志
     </div>
 
     <OrderDrawer v-model="drawerVisible" :order-id="activeId" @changed="load" />
@@ -206,7 +191,7 @@ import { Plus, Refresh, Search } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StatusPill from '@/components/StatusPill.vue'
 import ZkEmpty from '@/components/ZkEmpty.vue'
-import ZkSkeleton from '@/components/ZkSkeleton.vue'
+import TableWrapper from '@/components/common/TableWrapper.vue'
 import OrderDrawer from '@/components/OrderDrawer.vue'
 import OrderCreateDialog from '@/components/OrderCreateDialog.vue'
 import { getWorkOrders } from '@/api'

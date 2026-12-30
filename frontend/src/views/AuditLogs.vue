@@ -78,23 +78,21 @@
         </span>
       </div>
 
-      <div
-        class="table-scroll"
-        role="region"
+      <TableWrapper
+        :data="rows"
+        :loading="loading"
+        :loaded="loaded"
+        :total="total"
+        :page-num="pageNum"
+        :page-size="pageSize"
+        row-key="id"
         aria-label="操作审计列表"
-        tabindex="0"
-        :aria-busy="loading ? 'true' : 'false'"
+        :skeleton-cols="8"
+        class="rows-stagger"
+        :class="fadeClass"
+        @page-change="changePage"
+        @size-change="changeSize"
       >
-        <ZkSkeleton v-if="!loaded" variant="table" :rows="pageSize" :cols="8" class="table-skeleton" />
-        <el-table
-          v-else
-          v-loading="loading"
-          :data="rows"
-          row-key="id"
-          aria-label="操作审计列表"
-          class="rows-stagger"
-          :class="fadeClass"
-        >
           <el-table-column label="操作时间" width="158">
             <template #default="{ row }">
               <span class="cell-time">{{ formatDateTime(row.createTime) }}</span>
@@ -174,22 +172,7 @@
               <el-button v-else @click="load">刷新列表</el-button>
             </ZkEmpty>
           </template>
-        </el-table>
-      </div>
-
-      <div class="zk-pager">
-        <el-pagination
-          background
-          layout="total, sizes, prev, pager, next, jumper"
-          :total="total"
-          :current-page="pageNum"
-          :page-size="pageSize"
-          :page-sizes="[10, 20, 50]"
-          aria-label="操作审计分页"
-          @current-change="changePage"
-          @size-change="changeSize"
-        />
-      </div>
+      </TableWrapper>
     </div>
 
     <div class="page-tip">
@@ -261,7 +244,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { Refresh, Search } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StatusPill from '@/components/StatusPill.vue'
-import ZkSkeleton from '@/components/ZkSkeleton.vue'
+import TableWrapper from '@/components/common/TableWrapper.vue'
 import ZkEmpty from '@/components/ZkEmpty.vue'
 import {
   getAdminAuditLogDetail,

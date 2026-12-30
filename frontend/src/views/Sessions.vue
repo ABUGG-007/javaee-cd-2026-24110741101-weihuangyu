@@ -29,24 +29,22 @@
         <span class="toolbar-meta" aria-live="polite">共 <b class="zk-num">{{ total }}</b> 条会话</span>
       </div>
 
-      <div
-        class="table-scroll"
-        role="region"
+      <TableWrapper
+        :data="rows"
+        :loading="loading"
+        :loaded="loaded"
+        :total="total"
+        :page-num="pageNum"
+        :page-size="pageSize"
+        row-key="id"
         aria-label="会话列表"
-        tabindex="0"
-        :aria-busy="loading ? 'true' : 'false'"
+        :skeleton-cols="7"
+        :row-class-name="rowClassName"
+        :class="fadeClass"
+        @row-click="openDetail"
+        @page-change="changePage"
+        @size-change="changeSize"
       >
-        <ZkSkeleton v-if="!loaded" variant="table" :rows="pageSize" :cols="7" class="table-skeleton" />
-        <el-table
-          v-else
-          v-loading="loading"
-          :data="rows"
-          row-key="id"
-          aria-label="会话列表"
-          :row-class-name="rowClassName"
-          :class="fadeClass"
-          @row-click="openDetail"
-        >
           <el-table-column label="会话号" min-width="148" show-overflow-tooltip>
             <template #default="{ row }">
               <span class="order-no">{{ row.sessionNo }}</span>
@@ -143,22 +141,7 @@
               <el-button v-else @click="load">刷新列表</el-button>
             </ZkEmpty>
           </template>
-        </el-table>
-      </div>
-
-      <div class="zk-pager">
-        <el-pagination
-          background
-          layout="total, sizes, prev, pager, next, jumper"
-          :total="total"
-          :current-page="pageNum"
-          :page-size="pageSize"
-          :page-sizes="[10, 20, 50]"
-          aria-label="会话分页"
-          @current-change="changePage"
-          @size-change="changeSize"
-        />
-      </div>
+      </TableWrapper>
     </div>
 
     <div class="page-tip">
@@ -176,7 +159,7 @@ import { Refresh } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
 import SessionDrawer from '@/components/SessionDrawer.vue'
 import StatusPill from '@/components/StatusPill.vue'
-import ZkSkeleton from '@/components/ZkSkeleton.vue'
+import TableWrapper from '@/components/common/TableWrapper.vue'
 import ZkEmpty from '@/components/ZkEmpty.vue'
 import { getSessions } from '@/api'
 import { usePagedList } from '@/composables/usePagedList'

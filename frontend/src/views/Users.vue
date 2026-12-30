@@ -54,22 +54,21 @@
         <span class="toolbar-meta" aria-live="polite">共 <b class="zk-num">{{ total }}</b> 个账号</span>
       </div>
 
-      <div
-        class="table-scroll"
-        role="region"
+      <TableWrapper
+        :data="rows"
+        :loading="loading"
+        :loaded="loaded"
+        :total="total"
+        :page-num="pageNum"
+        :page-size="pageSize"
+        row-key="id"
         aria-label="用户列表"
-        tabindex="0"
-        :aria-busy="loading ? 'true' : 'false'"
+        :min-width="1330"
+        :skeleton-cols="8"
+        :class="fadeClass"
+        @page-change="changePage"
+        @size-change="changeSize"
       >
-        <ZkSkeleton v-if="!loaded" variant="table" :rows="pageSize" :cols="8" class="table-skeleton" />
-        <el-table
-          v-else
-          v-loading="loading"
-          :data="rows"
-          row-key="id"
-          aria-label="用户列表"
-          :class="fadeClass"
-        >
           <el-table-column label="账号" width="150">
             <template #default="{ row }">
               <div class="user-cell">
@@ -188,22 +187,7 @@
               <el-button v-else @click="load">刷新列表</el-button>
             </ZkEmpty>
           </template>
-        </el-table>
-      </div>
-
-      <div class="zk-pager">
-        <el-pagination
-          background
-          layout="total, sizes, prev, pager, next, jumper"
-          :total="total"
-          :current-page="pageNum"
-          :page-size="pageSize"
-          :page-sizes="[10, 20, 50]"
-          aria-label="用户分页"
-          @current-change="changePage"
-          @size-change="changeSize"
-        />
-      </div>
+      </TableWrapper>
     </div>
 
     <div class="page-tip">
@@ -353,7 +337,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh, Search } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StatusPill from '@/components/StatusPill.vue'
-import ZkSkeleton from '@/components/ZkSkeleton.vue'
+import TableWrapper from '@/components/common/TableWrapper.vue'
 import ZkEmpty from '@/components/ZkEmpty.vue'
 import {
   createUser,
