@@ -62,7 +62,7 @@
 zhiketong/
 ├── src/main/java/com/zhiketong/
 │   ├── ZhiketongApplication.java  # 启动类
-│   ├── controller/          # 控制层，按模块分文件（AgentController、ChatController、KbEntryController…）
+│   ├── controller/          # 控制层，按业务域分子包（auth/chat/knowledge/ticket/quality/operations/saas/portal）
 │   ├── service/             # 业务层，含核心编排与领域服务
 │   ├── mapper/              # 持久层，继承 BaseMapper
 │   ├── entity/              # 数据库实体，统一继承 BaseEntity
