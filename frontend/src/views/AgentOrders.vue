@@ -86,24 +86,24 @@
         </span>
       </div>
 
-      <div
-        class="table-scroll"
-        :class="{ 'table-result-fade': resultFade }"
-        role="region"
+      <TableWrapper
+        :data="rows"
+        :loading="loading"
+        :loaded="loaded"
+        :total="total"
+        :page-num="pageNum"
+        :page-size="pageSize"
+        row-key="id"
         aria-label="工单列表"
-        tabindex="0"
-        :aria-busy="loading ? 'true' : 'false'"
+        :min-width="1000"
+        :skeleton-cols="8"
+        :skeleton-rows="10"
+        :row-class-name="rowClassName"
+        :scroll-class="{ 'table-result-fade': resultFade }"
+        class="zk-table-fade-in"
+        @page-change="changePage"
+        @size-change="changeSize"
       >
-        <ZkSkeleton v-if="!loaded" variant="table" :rows="10" :cols="8" class="table-skeleton" />
-        <el-table
-          v-else
-          v-loading="loading"
-          class="zk-table-fade-in"
-          :data="rows"
-          row-key="id"
-          aria-label="工单列表"
-          :row-class-name="rowClassName"
-        >
           <el-table-column label="工单号" width="172">
             <template #default="{ row }">
               <span class="order-no">{{ row.orderNo || row.id }}</span>
@@ -188,22 +188,7 @@
               <el-button v-else @click="load">刷新列表</el-button>
             </ZkEmpty>
           </template>
-        </el-table>
-      </div>
-
-      <div class="zk-pager">
-        <el-pagination
-          background
-          layout="total, sizes, prev, pager, next, jumper"
-          :total="total"
-          :current-page="pageNum"
-          :page-size="pageSize"
-          :page-sizes="[10, 20, 50]"
-          aria-label="工单分页"
-          @current-change="changePage"
-          @size-change="changeSize"
-        />
-      </div>
+      </TableWrapper>
     </div>
 
     <div class="page-tip">
@@ -223,7 +208,7 @@ import { Plus, Refresh, Search } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
 import StatusPill from '@/components/StatusPill.vue'
 import ZkEmpty from '@/components/ZkEmpty.vue'
-import ZkSkeleton from '@/components/ZkSkeleton.vue'
+import TableWrapper from '@/components/common/TableWrapper.vue'
 import OrderDrawer from '@/components/OrderDrawer.vue'
 import OrderCreateDialog from '@/components/OrderCreateDialog.vue'
 import { getAgentOrders, getOrderPool } from '@/api'
