@@ -125,11 +125,11 @@
 | 项 | 值 |
 |----|----|
 | 算法 | HS256（`jjwt` 0.11.5） |
-| 密钥 | `${JWT_SECRET:zhiketong-javaee-final-project-secret-key-2026}`，长度 ≥ 32 字节 |
+| 密钥 | `${JWT_SECRET}`，长度 ≥ 32 字节；生产环境必须由环境变量注入，`application.yml` 中的默认值仅限本地开发 |
 | 有效期 | 2 小时（`zhiketong.jwt.expire-hours=2`），无 Refresh Token，过期后重新登录 |
 | 传输头 | `Authorization: Bearer <token>`（前缀含一个空格） |
 | Payload 声明 | `sub`（用户 ID 字符串）、`username`、`role`（`PLATFORM_ADMIN/ADMIN/AGENT/USER`）、`tenantId`（租户 ID，平台管理员恒为 `0`）、`jti`（Token 唯一 ID）、`iat`、`exp` |
-| 登出 | 将 `jti` 写入 Redis 黑名单 `zkt:token:blacklist:{jti}`，TTL 取 Token 剩余有效期；网关/过滤器校验黑名单 |
+| 登出 | 将 `jti` 写入 Redis 黑名单 `zk:token:blacklist:{jti}`，TTL 取 Token 剩余有效期；网关/过滤器校验黑名单 |
 
 #### 1.2.2 白名单路径（无需 Token）
 
@@ -1594,7 +1594,7 @@
 |----|------|
 | 方法 / 路径 | `POST /api/kb/entries` |
 | 所需角色 | AGENT、ADMIN |
-| 说明 | `create_by` 取当前登录用户；新增后清空热门排行缓存 `zkt:kb:hot` |
+| 说明 | `create_by` 取当前登录用户；新增后清空热门排行缓存 `zk:kb:hot` |
 
 请求体：
 
@@ -6769,6 +6769,7 @@ S3-C 引入统一的工单规则引擎：三类规则（自动分配 / 事件触
 | 项 | 内容 |
 |----|------|
 | 端点 | `ws://localhost:8080/ws/chat`（生产 `wss://`） |
+| 协议 | 原生 WebSocket（RFC 6455，文本帧 JSON）；不使用 STOMP、SockJS，无协议版本协商 |
 | 认证 | 握手 URL 携带 `?token=<JWT>`，服务端在 `HandshakeInterceptor` 中解析并校验签名、`exp`、Redis 黑名单；**不接受** Header 传 Token（浏览器原生 WebSocket 不支持自定义 Header） |
 | 角色路由 | 同一端点：`role=USER` 进入用户通道，`role=AGENT` 进入坐席通道，`role=ADMIN` 进入管理通道（只读推送：排队/在线变化/系统公告） |
 | 连接数限制 | 同一用户/坐席仅允许 1 条有效连接；新连接建立时踢掉旧连接（旧连接收到 `ERROR` `WS_8012` 后 close code `4002`） |
@@ -6827,7 +6828,7 @@ ws://localhost:8080/ws/chat?token=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIyIiwicm9sZSI6I
 | 项 | 约定 |
 |----|------|
 | 客户端行为 | 连接建立后每 **30 秒** 发送一次 `PING`（`C-09`）；浏览器标签页隐藏时仍保持（`setInterval` 不暂停） |
-| 服务端行为 | 收到 `PING` 立即回 `PONG`（`S-02`），并刷新 Redis `zkt:ws:conn:{userId}` 与坐席 `last_heartbeat` |
+| 服务端行为 | 收到 `PING` 立即回 `PONG`（`S-02`），并刷新 Redis `zk:ws:conn:{userId}` 与坐席 `last_heartbeat` |
 | 超时判定 | 服务端 **90 秒** 未收到该连接任何帧 → 主动 close code `4003`，并按断线处理（坐席置 `OFFLINE`、用户会话保持） |
 | 应用层心跳替代 | 不允许用业务消息冒充心跳；`PING/PONG` 不计入消息条数、不落库 |
 | 时钟偏差 | 客户端可用 `PONG.data.serverTime` 估算服务端时间，偏差 > 5 分钟仅告警不阻断 |
@@ -7413,7 +7414,7 @@ sequenceDiagram
     participant A as 坐席端(AGENT)
     participant D as 分配器
     U->>WS: TRANSFER_REQUEST(sessionId, reason)
-    WS->>Q: ZADD zkt:queue:waiting={queue_enter_time} sessionId
+    WS->>Q: ZADD zk:queue:waiting={queue_enter_time} sessionId
     WS->>WS: chat_session: status=WAITING, transfer_time, queue_enter_time
     WS-->>U: TRANSFER_QUEUED(queuePosition, queueSize, estimatedWaitSeconds)
     A->>WS: 连接 + AGENT_ONLINE(maxConcurrent=5)
@@ -7421,7 +7422,7 @@ sequenceDiagram
     WS-->>A: CONNECTED
     WS-->>A: AGENT_ONLINE 广播（管理端/其他坐席）
     D->>Q: ZPOPMIN 取最早排队会话
-    D->>WS: 加锁 zkt:lock:accept:{sessionId}，校验坐席余量
+    D->>WS: 加锁 zk:lock:accept:{sessionId}，校验坐席余量
     WS->>WS: chat_session: status=HUMAN, agent_id, accept_time
     WS-->>U: TRANSFER_ACCEPTED(agent, acceptTime)
     WS-->>A: SESSION_ASSIGNED(session快照, lastMessages)
@@ -7611,47 +7612,47 @@ function connect() {
 
 ### 3.12 Redis 键设计
 
-> 统一前缀 `zkt:`；所有键必须设置 TTL（除 ZSET 队列由业务清理），禁止无界增长；服务端启动时清理过期连接键。
+> 统一前缀 `zk:`；所有键必须设置 TTL（除 ZSET 队列由业务清理），禁止无界增长；服务端启动时清理过期连接键。
 
 | Key | 类型 | 值 / 成员 | TTL | 写入时机 | 读取方 / 用途 |
 |-----|------|-----------|-----|----------|---------------|
-| `zkt:token:blacklist:{jti}` | STRING | `"1"` | Token 剩余有效期（≤ 7200s） | 登出（R-03）、改密（R-05）、禁用用户 | JWT 过滤器校验 Token 是否失效 |
-| `zkt:ws:conn:{userId}` | STRING | `connectionId` | 2h | WS 握手成功 | WS 网关：单连接控制、踢旧连接、定向推送 |
-| `zkt:ws:session:{sessionId}` | SET | `connectionId` 集合 | 6h | 连接加入会话、会话关闭 | 会话内广播（用户端、坐席端） |
-| `zkt:online:agents` | SET | `agentId` | 无（下线时 SREM） | R-40 / WS `AGENT_ONLINE` 成功 | 分配器筛选在线坐席 |
-| `zkt:agent:status:{agentId}` | HASH | `onlineStatus`、`currentCount`、`maxConcurrent`、`lastHeartbeat`(ms) | 120s（心跳 30s 续期） | 上线/接入/结束/心跳 | 分配器判断「在线且有余量」；超时键自然消失视为离线 |
-| `zkt:queue:waiting` | ZSET | member=`sessionId`，score=`queue_enter_time`(ms) | 无（会话关闭时 ZREM） | R-37 / `TRANSFER_REQUEST` | 排队队列；`ZRANK` 算排位，`ZPOPMIN` 分配 |
-| `zkt:queue:meta:{sessionId}` | HASH | `userId`、`sessionNo`、`queueEnterTime`、`transferReason` | 30m | 入队 | 队列列表展示、超时清理 |
-| `zkt:lock:accept:{sessionId}` | STRING | `SET NX PX 3000` 的随机 token | 3s | R-44 / 分配器接入前 | 防止多坐席并发接入同一会话 |
-| `zkt:lock:transfer:{sessionId}` | STRING | 同上 | 3s | R-47 坐席转接 | 防止并发转接 |
-| `zkt:session:state:{sessionId}` | HASH | `status`、`userId`、`agentId`、`lastMessageId` | 6h | 会话创建/转人工/接入/关闭 | WS 快速鉴权与状态判定（权威数据仍以 MySQL 为准） |
-| `zkt:session:ai:history:{sessionId}` | LIST | 最近 12 条 JSON（6 轮：3 用户 + 3 AI） | 2h | 每次 AI 调用后 `LPUSH`/`LTRIM` | 构造 LLM 历史上下文，避免每次查库 |
-| `zkt:msg:dedup:{sessionId}:{clientMsgId}` | STRING | `messageId` | 10m | 消息落库前 `SET NX` | 幂等：重复发送返回原 `messageId` |
-| `zkt:kb:hot` | ZSET | member=`entryId`，score=`hit_count` | 10m | 新增/编辑知识条目、定时刷新 | R-30 命中排行缓存 |
-| `zkt:rate:msg:{userId}` | STRING | 计数（`INCR`） | 1s | 每条消息 | REST/WS 发消息限流（3 条/秒 REST，10 条/秒 WS） |
-| `zkt:rate:login:{ip}` | STRING | 计数（`INCR`） | 60s | 每次登录尝试 | 登录限流（5 次/分钟） |
-| `zkt:sla:scan:lock` | STRING | `SET NX PX 60000` | 60s | 每分钟 SLA 扫描任务 | 防止多实例重复扫描（单机部署也保留） |
+| `zk:token:blacklist:{jti}` | STRING | `"1"` | Token 剩余有效期（≤ 7200s） | 登出（R-03）、改密（R-05）、禁用用户 | JWT 过滤器校验 Token 是否失效 |
+| `zk:ws:conn:{userId}` | STRING | `connectionId` | 2h | WS 握手成功 | WS 网关：单连接控制、踢旧连接、定向推送 |
+| `zk:ws:session:{sessionId}` | SET | `connectionId` 集合 | 6h | 连接加入会话、会话关闭 | 会话内广播（用户端、坐席端） |
+| `zk:online:agents` | SET | `agentId` | 无（下线时 SREM） | R-40 / WS `AGENT_ONLINE` 成功 | 分配器筛选在线坐席 |
+| `zk:agent:status:{agentId}` | HASH | `onlineStatus`、`currentCount`、`maxConcurrent`、`lastHeartbeat`(ms) | 120s（心跳 30s 续期） | 上线/接入/结束/心跳 | 分配器判断「在线且有余量」；超时键自然消失视为离线 |
+| `zk:queue:waiting` | ZSET | member=`sessionId`，score=`queue_enter_time`(ms) | 无（会话关闭时 ZREM） | R-37 / `TRANSFER_REQUEST` | 排队队列；`ZRANK` 算排位，`ZPOPMIN` 分配 |
+| `zk:queue:meta:{sessionId}` | HASH | `userId`、`sessionNo`、`queueEnterTime`、`transferReason` | 30m | 入队 | 队列列表展示、超时清理 |
+| `zk:lock:accept:{sessionId}` | STRING | `SET NX PX 3000` 的随机 token | 3s | R-44 / 分配器接入前 | 防止多坐席并发接入同一会话 |
+| `zk:lock:transfer:{sessionId}` | STRING | 同上 | 3s | R-47 坐席转接 | 防止并发转接 |
+| `zk:session:state:{sessionId}` | HASH | `status`、`userId`、`agentId`、`lastMessageId` | 6h | 会话创建/转人工/接入/关闭 | WS 快速鉴权与状态判定（权威数据仍以 MySQL 为准） |
+| `zk:session:ai:history:{sessionId}` | LIST | 最近 12 条 JSON（6 轮：3 用户 + 3 AI） | 2h | 每次 AI 调用后 `LPUSH`/`LTRIM` | 构造 LLM 历史上下文，避免每次查库 |
+| `zk:msg:dedup:{sessionId}:{clientMsgId}` | STRING | `messageId` | 10m | 消息落库前 `SET NX` | 幂等：重复发送返回原 `messageId` |
+| `zk:kb:hot` | ZSET | member=`entryId`，score=`hit_count` | 10m | 新增/编辑知识条目、定时刷新 | R-30 命中排行缓存 |
+| `zk:rate:msg:{userId}` | STRING | 计数（`INCR`） | 1s | 每条消息 | REST/WS 发消息限流（3 条/秒 REST，10 条/秒 WS） |
+| `zk:rate:login:{ip}` | STRING | 计数（`INCR`） | 60s | 每次登录尝试 | 登录限流（5 次/分钟） |
+| `zk:sla:scan:lock` | STRING | `SET NX PX 60000` | 60s | 每分钟 SLA 扫描任务 | 防止多实例重复扫描（单机部署也保留） |
 | `zk:rule:scan:lock` | STRING | `SET NX PX 60000` | 60s | 每分钟工单规则扫描任务（`OrderRuleTask`，`Constants.RULE_SCAN_LOCK`） | 防止多实例重复取到期 `PENDING` 与时间自动化扫描（单机部署也保留） |
 
 典型命令：
 
 ```redis
 # 入队 / 排位
-ZADD zkt:queue:waiting 1760958020000 501
-ZRANK zkt:queue:waiting 501
-ZCARD zkt:queue:waiting
+ZADD zk:queue:waiting 1760958020000 501
+ZRANK zk:queue:waiting 501
+ZCARD zk:queue:waiting
 
 # 分配（取最早）
-ZPOPMIN zkt:queue:waiting
+ZPOPMIN zk:queue:waiting
 
 # 幂等抢锁
-SET zkt:msg:dedup:501:c-20261020-193000-001 9004 NX EX 600
-SET zkt:lock:accept:501 7f3d2c1a4b5e6f70 NX PX 3000
+SET zk:msg:dedup:501:c-20261020-193000-001 9004 NX EX 600
+SET zk:lock:accept:501 7f3d2c1a4b5e6f70 NX PX 3000
 
 # 在线坐席与负载
-SADD zkt:online:agents 2
-HSET zkt:agent:status:2 onlineStatus ONLINE currentCount 0 maxConcurrent 5 lastHeartbeat 1760958000000
-EXPIRE zkt:agent:status:2 120
+SADD zk:online:agents 2
+HSET zk:agent:status:2 onlineStatus ONLINE currentCount 0 maxConcurrent 5 lastHeartbeat 1760958000000
+EXPIRE zk:agent:status:2 120
 ```
 
 ### 3.13 消息顺序、幂等与可达性
@@ -7660,7 +7661,7 @@ EXPIRE zkt:agent:status:2 120
 |----|------|
 | 全局顺序 | 同一会话内以 MySQL `chat_message.id`（自增）为唯一顺序依据；服务端落库成功后才推送，客户端按 `id` 升序合并，收到 `id` 小于本地最大值的消息视为重复丢弃 |
 | 跨连接顺序 | 断线期间消息落库不丢；重连后通过 R-35 `afterId` 补齐，不依赖 WS 重放 |
-| 幂等键 | `(sessionId, clientMsgId)`，Redis `zkt:msg:dedup:{sessionId}:{clientMsgId}` 保存 10 分钟；重复发送返回原消息并再次推送 `MESSAGE_ACK` |
+| 幂等键 | `(sessionId, clientMsgId)`，Redis `zk:msg:dedup:{sessionId}:{clientMsgId}` 保存 10 分钟；重复发送返回原消息并再次推送 `MESSAGE_ACK` |
 | ACK 重试 | 客户端 5 秒未收到 `MESSAGE_ACK` 则用相同 `clientMsgId` 重发，最多 3 次；仍失败则转 REST R-36（同样幂等） |
 | 离线消息 | 用户/坐席离线时消息照常落库；重新连接后通过 REST 拉取，不主动补推 |
 | 消息条数 | `chat_session.message_count` 在每条消息落库时 `+1`（AI 欢迎语不计入），用于列表展示与统计 |
@@ -8000,7 +8001,7 @@ matchScore   = 0.5×0.5 + 0.5×0.7143 = 0.6071 ≥ 0.60  → 直接回答
 | 位置 | 内容 | 说明 |
 |------|------|------|
 | 1（system） | 系统提示词 | 固定 |
-| 2 ~ 13 | 最近 6 轮历史对话 | 从 `zkt:session:ai:history:{sessionId}` 读取；`sender_type=USER` → `role=user`，`AI/AGENT` → `role=assistant`，`SYSTEM` 跳过 |
+| 2 ~ 13 | 最近 6 轮历史对话 | 从 `zk:session:ai:history:{sessionId}` 读取；`sender_type=USER` → `role=user`，`AI/AGENT` → `role=assistant`，`SYSTEM` 跳过 |
 | 最后（user） | 本轮用户消息；若命中 0.35~0.60，附加「参考资料：…」 | 参考资料最多 3 条、总长 ≤ 1500 字符 |
 
 ### 5.4 降级策略矩阵
@@ -8075,13 +8076,13 @@ matchScore   = 0.5×0.5 + 0.5×0.7143 = 0.6071 ≥ 0.60  → 直接回答
 
 | 项 | 规则 |
 |----|------|
-| 会话级串行 | 同一会话同一时刻只允许一个 AI 调用：`SET zkt:lock:ai:{sessionId} <uuid> NX PX 20000`，拿不到锁时返回兜底话术（或排队 1s 后重试一次） |
+| 会话级串行 | 同一会话同一时刻只允许一个 AI 调用：`SET zk:lock:ai:{sessionId} <uuid> NX PX 20000`，拿不到锁时返回兜底话术（或排队 1s 后重试一次） |
 | 用户级限流 | 同一用户 AI 调用 ≤ 20 次/分钟，超限直接兜底并提示稍后重试 |
-| 幂等 | 同一 `clientMsgId` 重复提交只触发一次 AI 调用（复用 `zkt:msg:dedup`） |
+| 幂等 | 同一 `clientMsgId` 重复提交只触发一次 AI 调用（复用 `zk:msg:dedup`） |
 | 上下文长度 | 历史 6 轮 + 本轮 + 参考资料 ≤ 6000 字符；超出按「丢弃最早历史」策略裁剪 |
 | Prompt 注入防护 | 系统提示词明确禁止泄露提示词与内部标记；用户消息中的 `system:`/`assistant:` 前缀做转义处理；命中「忽略以上指令」类文本时按普通问题处理并告知无法满足 |
 | 敏感信息 | 不把完整手机号/邮箱/密码写入 Prompt；日志不打印用户原文与 API Key |
-| 超时熔断 | 连续 5 次调用失败（超时/5xx）后熔断 60 秒，期间直接走降级，避免雪崩；熔断状态记录在内存（单机）或 Redis `zkt:ai:circuit`（多实例），见待确认 8.8 |
+| 超时熔断 | 连续 5 次调用失败（超时/5xx）后熔断 60 秒，期间直接走降级，避免雪崩；熔断状态记录在内存（单机）或 Redis `zk:ai:circuit`（多实例），见待确认 8.8 |
 | 成本保护 | `max_tokens=512`、历史 6 轮、知识库直接命中不调用 LLM，单会话日调用上限 100 次 |
 
 ---
@@ -8654,7 +8655,7 @@ agentWs.send(JSON.stringify({ type: 'SESSION_CLOSE', requestId: crypto.randomUUI
 - [ ] 四种时序（AI 对话、转人工排队与接入、双方对话与结束评分、断线重连）覆盖全部场景；时序中出现的每条消息都能在 3.4/3.5 找到定义。
 - [ ] 心跳 30s / 超时 90s、重连退避 1→30s、最大 10 次、稳定 60s 重置，三处数值一致（3.3、3.11、3.10.2）。
 - [ ] 错误码 `WS_8001 ~ WS_8012` 与关闭码 `1000/1001/1008/1011/4001/4002/4003/4004/4008` 无冲突。
-- [ ] Redis 键（3.12）在时序/接口中被引用时名称完全一致（`zkt:queue:waiting`、`zkt:lock:accept:{sessionId}` 等）。
+- [ ] Redis 键（3.12）在时序/接口中被引用时名称完全一致（`zk:queue:waiting`、`zk:lock:accept:{sessionId}` 等）。
 - [ ] C-04 `TRANSFER_REQUEST` 的 `skillGroupId` 为可选字段，与 R-37 请求体一致；未传表示不限技能组，传值必须是启用中的技能组（否则 400）。
 
 ### 7.7 可执行性
@@ -8731,7 +8732,7 @@ Select-String -Path $doc -Pattern 'CHUNK-APPEND|TODO|待补充|XXX'
 | 8.5 | 知识库直接命中（≥0.60）是否写 `ai_call_log` | 统计 AI 调用量时，若只统计 LLM 调用，则「知识库自动回答」不被计入；若计入，`success`、`model` 等字段语义与 LLM 调用不同 | 5.4 D-01 标注「二选一」；建议按「写一条 `success=1, model=kb-direct, prompt_tokens=0, completion_tokens=0, latency_ms=匹配耗时, error_msg=null`」统计，使 `aiCalls` 覆盖全部 AI 回复 | 方案 A（推荐）：统一写日志，另用 `error_msg=KB_DIRECT` 区分直接命中；方案 B：不写日志，统计接口只统计 LLM 调用并在页面注明「LLM 调用量」；方案确定后回写 5.4、5.6、R-69 | 后端 + 前端 |
 | 8.6 | 头像/附件上传接口未定义 | `sys_user.avatar` 只有 URL 字段，任务未要求上传接口；V1.0 若需要本地上传，涉及文件存储、类型校验、防盗链等 | 仅接受 URL 字符串（≤ 255 字符），不提供上传接口；见 1.9 | 当前版本不做上传，富媒体与附件能力已列入产品推进路线图；如必须，新增 `POST /api/files/upload`（multipart，10MB，仅图片），并补充安全校验与静态资源映射，需单列接口与权限 | 产品/Lead |
 | 8.7 | 知识库命中统计口径 | `kb_entry.hit_count` 是累计值；R-30/R-67 若按 `startDate/endDate` 统计，累计值无法按区间拆分 | V1.0 排行与统计使用 `hit_count` 累计值；R-30 的 `startDate/endDate` 标为「预留」，R-67 页面注明「累计命中」 | 方案 A（推荐）：V1.0 用累计值；方案 B：改为统计 `chat_message.matched_kb_id` 按时间窗口聚合（数据更准，但慢查询风险）；方案确定后统一 R-30、R-67 口径 | 后端 |
-| 8.8 | AI 熔断状态存放位置 | 5.8 熔断建议内存实现；若部署多实例，各实例独立熔断会导致降级不一致 | V1.0 单机部署，使用内存 `AtomicInteger` 熔断 60 秒 | 单机保持内存；多实例时改为 Redis `zkt:ai:circuit`（失败计数 + TTL 60s），需在 5.8 补充键设计 | 后端 |
+| 8.8 | AI 熔断状态存放位置 | 5.8 熔断建议内存实现；若部署多实例，各实例独立熔断会导致降级不一致 | V1.0 单机部署，使用内存 `AtomicInteger` 熔断 60 秒 | 单机保持内存；多实例时改为 Redis `zk:ai:circuit`（失败计数 + TTL 60s），需在 5.8 补充键设计 | 后端 |
 | 8.9 | 坐席转接历史无法追溯 | `chat_session` 只有单个 `agent_id/accept_time`；R-47 转接后原坐席信息、原接入时间被覆盖，无法查询「谁转给了谁」 | 转接时写一条 `sender_type=SYSTEM` 的会话消息记录「坐席 A → 坐席 B，原因…」，`agent_id/accept_time` 更新为新坐席 | 方案 A（推荐）：V1.0 用 SYSTEM 消息留痕；方案 B：新增 `chat_session_transfer_log` 表（id/session_id/from_agent_id/to_agent_id/reason/create_time），需同步 schema 与统计口径 | 数据库负责人 + 后端 |
 | 8.10 | 工单评分内容复用 `remark` | `work_order` 无 `rating_comment` 字段，R-62 将 `ratingComment` 写入 `work_order.remark`，与「备注」语义混用，且 R-54 编辑、R-61 优先级也会写 `remark`，可能互相覆盖 | R-62 的 `ratingComment` 写入 `remark`；R-54/R-61 的备注也写 `remark`（后写覆盖） | 方案 A（推荐）：新增 `work_order.rating_comment varchar(255)`，语义清晰；方案 B：保持复用并在页面把 `remark` 统一展示为「最新备注/评价」；方案确定后回写 1.6、R-54、R-61、R-62 | 数据库负责人 + 产品 |
 | 8.11 | 工单分类为中文枚举 | `work_order.category` 存储中文（`技术问题` 等），其他枚举均为英文大写；跨系统对接、国际化时需映射 | 按任务描述存中文，接口与数据库一致；统计返回 `key` 为中文 | 保持现状；如需国际化，新增 `category_code`（TECH/ACCOUNT/ORDER/AFTER_SALE/OTHER）并保留中文展示名，需改表与全部接口 | 产品/Lead |

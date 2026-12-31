@@ -52,6 +52,18 @@ spring:
 
 生产部署必须以环境变量覆盖默认值，配置文件中的默认值仅用于本地开发。
 
+认证、AI 与调度相关配置同样通过环境变量注入：
+
+| 环境变量 | 说明 |
+| --- | --- |
+| `JWT_SECRET` | HS256 签名密钥，长度 ≥ 32 字节；生产必须覆盖，禁止使用 `application.yml` 中的开发默认值 |
+| `JWT_EXPIRE_HOURS` | Token 有效期（小时），默认 `2` |
+| `DEEPSEEK_API_KEY` | 大模型 API Key；为空时走知识库/兜底回复 |
+| `AI_ENABLED` / `AI_PROVIDER` / `AI_BASE_URL` / `AI_MODEL` | 大模型开关、提供方、地址与模型 |
+| `LOG_LEVEL_APP` / `LOG_LEVEL_SQL` | 应用与 Mapper SQL 日志级别，排障时设为 `debug` |
+
+完整的变量清单与本地示例见仓库根目录 `.env.example`。
+
 ## 3 启动后端
 
 ```bash
