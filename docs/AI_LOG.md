@@ -3,7 +3,7 @@
 > 项目：智客通 —— 智能对话客服与工单管理系统
 > 仓库：https://github.com/ABUGG-007/javaee-cd-2026-24110741101-weihuangyu
 > 编写人：刘东　学号：24110741101　班级：24 软工 1 班
-> 记录范围：2026-10-20 至 2026-12-02，按仓库提交时间线整理
+> 记录范围：2026-10-20 至 2026-12-31，按仓库提交时间线整理
 > 依据：实验四至实验八记录、`git log`、`src/`、`frontend/`、`sql/`、`docs/` 与 `DEPLOY.md` 复核
 
 ## 一、工具、范围与原则
@@ -25,6 +25,7 @@
 | M1.5 角色入口与数据边界 | 2026-10-22 | `8dd2b85`、`246c041` | 三套角色入口、路由与接口权限初稿、Redis 连接排查建议 | 身份只从 JWT 解析；Redis 6 切到 WSL 6380；`redis-cli ping` 与 `/api/health` 验证 |
 | S0～S6-C 完整闭环与性能 | 2026-11-03 | `cbf795d`、`5db9434`、`67bb0e8` 等 | 增量 SQL、服务与页面初稿、审查提示、构建与压缩优化建议 | 三层审查落实配置化 SLA、租户隔离、敏感配置覆盖；`s1`～`s6c` 冒烟脚本与界面截图验证 |
 | 报告、部署与最终提交 | 2026-12-01 至 2026-12-02 | `ead3af6`、`2db8e31`、`386aec1`、`151f39f` 等 | 实验报告与部署说明草稿、交付项核对 | 逐条对照实际运行校正；搭档陈琛（24110741091）2026-11-28 独立部署回执入库；8 份报告 PDF 与截图复核 |
+| 交付后复检与修正 | 2026-12-31 | `230ecaa` | 核对第三方审查报告、修正异常状态码与 OpenAPI 鉴权声明、校正部署与接口文档 | 实测 401/403/200/409/400 与 JWT 安全声明；拒绝采纳报告中与仓库不符的条目 |
 
 ## 三、记录明细
 
@@ -147,6 +148,14 @@
 - **AI 输出**：给出部署步骤草稿与排查建议：先确认 Redis/MySQL 实例与端口，前端 preview 绑定 `0.0.0.0` 以允许局域网访问；另建议用 Docker Compose 编排依赖、升级 Spring Boot 3.2 使用虚拟线程。
 - **人工判断与处置**：部署建议部分采纳、两项拒绝：Docker Desktop 在当前环境受限且隐藏真实依赖问题，拒绝，改为本机服务直连并写入 `DEPLOY.md`；Spring Boot 3.2 需 JDK 17 且破坏 `javax`/Tomcat 9 基线，拒绝。预览服务改为 `host: 0.0.0.0`；部署文档明确 `02_data.sql` 初始化顺序、Windows PowerShell 执行方式与环境变量覆盖；搭档陈琛（24110741091）于 2026-11-28 独立部署并完成登录、看板、工单操作，回执截图由本人补入报告；8 份报告由 Word 替换为 PDF，截图与部署结论逐项对照实际运行校正。
 - **验证结果**：`netstat` 显示 `0.0.0.0:4173 LISTENING`，局域网可访问；`/api/health` 返回 UP；`git log` 与报告记录一致；最终仓库包含 `docs/AI_LOG.md`、`docs/需求规格说明书.md`、`DEPLOY.md` 与报告 PDF。
+
+### AI-16　2026-12-31　异常状态码、OpenAPI 鉴权与文档一致性修正（采纳并实测）
+
+- **任务**：对照第三方审查报告复核用户管理接口，修正实际存在的返回状态码与文档不一致问题。
+- **Prompt 摘要**："核对报告中的工单状态机、知识健康度、坐席接口越权、WebSocket 协议、JWT 配置、Redis 命名空间等问题，修正真实问题并给出实测结果。"
+- **AI 输出**：报告中 `com.zhiketong.cd` 包、`WorkOrderServiceImpl`、`KnowledgeController`、`AssistController`、`RedisUtils` 等路径均不存在；经代码核对，状态机、租户校验、原生 WebSocket、Redis 业务前缀、知识库删除确认等均与报告描述不符。真实问题为：`GlobalExceptionHandler` 直接返回 `Result`，导致 403/409/400/500 的 HTTP 状态码仍为 200；OpenAPI 未声明 JWT 安全方案；`DEPLOY.md` 缺少 `JWT_SECRET` 等环境变量说明；接口文档中 JWT 默认密钥和 Redis 键前缀 `zkt:` 与代码不一致。
+- **人工判断与处置**：采纳真实问题并修正。`GlobalExceptionHandler` 改为返回 `ResponseEntity`，使 HTTP 状态码与 `code` 一致；`OpenApiConfig` 增加 `bearerAuth` 与全局 `security` 声明；`DEPLOY.md` 补充 JWT、AI、日志相关环境变量表并明确生产必须覆盖 `JWT_SECRET`；接口文档修正 JWT 密钥说明、将 79 处 `zkt:` 前缀改为代码实际使用的 `zk:`，并在 WebSocket 章节注明使用原生 WebSocket（RFC 6455），不使用 STOMP/SockJS。未采纳报告中的“待确认状态”“重复问题占比”“Controller 分包/表格组件未完成”等不成立条目，避免引入与现有需求、枚举和代码冲突的改动。
+- **验证结果**：`/api/health` 返回 UP；实测未登录 401、普通用户越权 403、管理员访问 200、重复邮箱 409、参数校验 400；`/v3/api-docs` 返回 `bearerAuth` 与全局 `security` 声明；接口文档无 `zkt:` 残留；提交 `230ecaa` 已推送至 `origin/main`。
 
 ## 四、AI 建议与项目基线冲突处置汇总
 
